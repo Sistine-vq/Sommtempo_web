@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sommtempo · Crianza, Catas y Calidad del Vino</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --vino: #6E1423;
+      --vino-oscuro: #4A0C16;
+      --vino-suave: #F9EEF0;
+      --crema: #FAF7F5;
+      --blanco: #FFFFFF;
+      --texto: #221A1C;
+      --muted: #6B5E62;
+      --borde: #E5D6DA;
+      --ok-bg: #E8F5E9;
+      --ok-tx: #1B5E20;
+      --warn-bg: #FFF8E1;
+      --warn-tx: #8D6E00;
+      --alert-bg: #FDECEA;
+      --alert-tx: #B71C1C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+
+    body { background: var(--crema); color: var(--texto); line-height: 1.5; }
+
+    header {
+      background: linear-gradient(135deg, var(--vino-oscuro), var(--vino));
+      color: var(--blanco);
+      padding: 18px 24px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+
+    .header-top {
+      max-width: 1180px;
+      margin: 0 auto 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand h1 { font-size: 1.45rem; letter-spacing: 0.4px; }
+    .brand p { font-size: 0.85rem; opacity: 0.9; }
+
+    .user-badge {
+      background: rgba(255,255,255,0.14);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    nav {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      background: rgba(255,255,255,0.12);
+      color: var(--blanco);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    .nav-btn:hover { background: rgba(255,255,255,0.22); }
+    .nav-btn.active { background: var(--blanco); color: var(--vino); border-color: var(--blanco); }
+
+    main {
+      max-width: 1180px;
+      margin: 24px auto;
+      padding: 0 18px 60px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-ml { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+
+    .card {
+      background: var(--blanco);
+      border: 1px solid var(--borde);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(110, 20, 35, 0.04);
+    }
+
+    .card h2 { color: var(--vino); font-size: 1.2rem; margin-bottom: 8px; }
+    .card h3 { color: var(--vino); font-size: 1rem; margin-bottom: 8px; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    .kpi-num { font-size: 1.8rem; font-weight: 700; color: var(--vino); margin-top: 4px; }
+
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-top: 10px; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(110, 20, 35, 0.25);
+      border-color: var(--vino);
+    }
+
+    .btn {
+      background: var(--vino);
+      color: var(--blanco);
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+      margin-top: 12px;
+      transition: 0.2s;
+    }
+    .btn:hover { background: var(--vino-oscuro); }
+    .btn-secondary {
+      background: var(--vino-suave);
+      color: var(--vino);
+      border: 1px solid var(--borde);
+    }
+    .btn-secondary:hover { background: #f1dce1; }
+
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--borde); text-align: left; }
+    th { background: var(--vino-suave); color: var(--vino); font-weight: 700; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .pill-ok { background: var(--ok-bg); color: var(--ok-tx); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-tx); }
+    .pill-alert { background: var(--alert-bg); color: var(--alert-tx); }
+
+    .msg-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .msg-ok { display: block; background: var(--ok-bg); color: var(--ok-tx); }
+    .msg-err { display: block; background: var(--alert-bg); color: var(--alert-tx); }
+
+    /* Chatbot */
+    .chat-box {
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--crema);
+      max-height: 300px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+    .bubble {
+      padding: 9px 13px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      max-width: 85%;
+      font-size: 0.9rem;
+    }
+    .bubble-bot { background: var(--vino-suave); color: var(--texto); border-left: 3px solid var(--vino); }
+    .bubble-user { background: var(--vino); color: var(--blanco); margin-left: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <h1>Sommtempo · Bodega &amp; Calidad</h1>
+        <p>Crianza, registro de catas, buscador, historial, chat y simulación ML en un solo lugar</p>
+      </div>
+      <div class="user-badge" id="userBadge">
+        <span id="userStatusText">Invitado (sin sesión)</span>
+        <button class="nav-btn" id="btnQuickAuth" onclick="showSection('cuenta')">Ingresar / Registrarse</button>
+      </div>
+    </div>
+
+    <nav>
+      <button class="nav-btn active" data-sec="inicio" onclick="showSection('inicio')">Inicio y Buscador</button>
+      <button class="nav-btn" data-sec="catas" onclick="showSection('catas')">Lotes y Catas</button>
+      <button class="nav-btn" data-sec="ml" onclick="showSection('ml')">Simulación Calidad (ML)</button>
+      <button class="nav-btn" data-sec="historial" onclick="showSection('historial')">Historial</button>
+      <button class="nav-btn" data-sec="ayuda" onclick="showSection('ayuda')">Chat Rápido</button>
+      <button class="nav-btn" data-sec="cuenta" onclick="showSection('cuenta')">Cuenta y Seguridad</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 1. INICIO Y BUSCADOR -->
+    <section id="sec-inicio" class="section active">
+      <div class="grid-3">
+        <div class="card">
+          <div class="muted">Lotes registrados</div>
+          <div class="kpi-num" id="kpiLotes">0</div>
+        </div>
+        <div class="card">
+          <div class="muted">Catas guardadas</div>
+          <div class="kpi-num" id="kpiCatas">0</div>
+        </div>
+        <div class="card">
+          <div class="muted">Umbral calidad ML</div>
+          <div class="kpi-num">7 / 10</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Buscador de lotes y variedades</h2>
+        <p class="muted">Escribe el nombre del lote (ej. L-04), variedad (Malbec, Tannat, Quebranta) o cosecha y presiona Buscar.</p>
+        <div class="row-actions" style="margin-top:10px;">
+          <input type="text" id="searchInput" placeholder="Buscar por lote o variedad..." style="max-width:360px; margin-top:0;" />
+          <button class="btn" style="margin-top:0;" onclick="buscarLotes()">Buscar</button>
+          <button class="btn btn-secondary" style="margin-top:0;" onclick="cargarTodo()">Ver todos</button>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Lote</th>
+                <th>Variedad</th>
+                <th>Cosecha</th>
+                <th>Días crianza</th>
+                <th>Últ. Temp (°C)</th>
+                <th>Últ. Puntaje</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="tablaLotesBody">
+              <tr><td colspan="7" class="muted">Cargando lotes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LOTES Y CATAS -->
+    <section id="sec-catas" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Registrar nueva cata</h2>
+          <p class="muted">Requiere iniciar sesión para guardar en Supabase con seguridad RLS.</p>
+          <form id="formCata" onsubmit="guardarCata(event)">
+            <label for="cataLote">Lote</label>
+            <select id="cataLote" required></select>
+
+            <label for="cataFecha">Fecha de la cata</label>
+            <input type="date" id="cataFecha" required />
+
+            <label for="cataTemp">Temperatura de la barrica (°C)</label>
+            <input type="number" step="0.1" id="cataTemp" placeholder="Ej. 14.5" required />
+
+            <label for="cataPuntaje">Puntaje sensorial (1 a 5)</label>
+            <select id="cataPuntaje" required>
+              <option value="5">5 - Excelente</option>
+              <option value="4" selected>4 - Muy bueno</option>
+              <option value="3">3 - Aceptable</option>
+              <option value="2">2 - Bajo</option>
+              <option value="1">1 - Deficiente</option>
+            </select>
+
+            <label for="cataColor">Color</label>
+            <input type="text" id="cataColor" placeholder="Ej. Rubí intenso" />
+
+            <label for="cataAroma">Aroma</label>
+            <input type="text" id="cataAroma" placeholder="Ej. Frutos rojos, vainilla" />
+
+            <label for="cataTaninos">Taninos</label>
+            <input type="text" id="cataTaninos" placeholder="Ej. Redondos" />
+
+            <label for="cataNotas">Notas de cata</label>
+            <textarea id="cataNotas" rows="2" placeholder="Observaciones en bodega..."></textarea>
+
+            <button type="submit" class="btn">Guardar cata</button>
+            <div id="msgCata" class="msg-box"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Últimas catas registradas</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Temp</th>
+                  <th>Puntaje</th>
+                  <th>Aroma / Notas</th>
+                </tr>
+              </thead>
+              <tbody id="tablaCatasBody">
+                <tr><td colspan="4" class="muted">Sin catas cargadas aún.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SIMULACION DE CALIDAD (MACHINE LEARNING) -->
+    <section id="sec-ml" class="section">
+      <div class="card">
+        <h2>Simulación de calidad del vino (Machine Learning)</h2>
+        <p class="muted">Variables fisicoquímicas del modelo (umbral de calidad: 7). Puedes cargar un caso de prueba o ingresar valores manualmente.</p>
+
+        <div class="row-actions" style="margin-top:10px;">
+          <button type="button" class="btn btn-secondary" onclick="cargarCasoPrueba(1)">Cargar Caso de prueba 1 (Alta prob.)</button>
+          <button type="button" class="btn btn-secondary" onclick="cargarCasoPrueba(2)">Cargar Caso de prueba 2 (Baja prob.)</button>
+        </div>
+
+        <form id="formML" onsubmit="simularCalidadML(event)">
+          <div class="grid-ml">
+            <div><label>fixed_acidity</label><input type="number" step="0.01" id="f_fixed_acidity" value="9.1" required></div>
+            <div><label>volatile_acidity</label><input type="number" step="0.01" id="f_volatile_acidity" value="0.30" required></div>
+            <div><label>citric_acid</label><input type="number" step="0.01" id="f_citric_acid" value="0.41" required></div>
+            <div><label>residual_sugar</label><input type="number" step="0.1" id="f_residual_sugar" value="2.0" required></div>
+            <div><label>chlorides</label><input type="number" step="0.001" id="f_chlorides" value="0.068" required></div>
+            <div><label>free_sulfur_dioxide</label><input type="number" step="0.1" id="f_free_sulfur_dioxide" value="10.0" required></div>
+            <div><label>total_sulfur_dioxide</label><input type="number" step="0.1" id="f_total_sulfur_dioxide" value="24.0" required></div>
+            <div><label>density</label><input type="number" step="0.00001" id="f_density" value="0.99523" required></div>
+            <div><label>pH</label><input type="number" step="0.01" id="f_pH" value="3.27" required></div>
+            <div><label>sulphates</label><input type="number" step="0.01" id="f_sulphates" value="0.85" required></div>
+            <div><label>alcohol</label><input type="number" step="0.1" id="f_alcohol" value="11.7" required></div>
+            <div>
+              <label>tipo_blanco</label>
+              <select id="f_tipo_blanco">
+                <option value="0" selected>0 - Tinto</option>
+                <option value="1">1 - Blanco</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="btn">Evaluar calidad del vino</button>
+          <div id="resultadoML" class="msg-box"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>App de Streamlit (`app.py` / `modelo.joblib`)</h3>
+        <p class="muted">Si tienes tu app de Streamlit publicada o corriendo en local, pega aquí su URL para abrirla o verla integrada sin salir de la página:</p>
+        <div class="row-actions">
+          <input type="url" id="streamlitUrl" placeholder="https://tu-app.streamlit.app o http://localhost:8501" style="max-width:460px; margin-top:0;" />
+          <button type="button" class="btn btn-secondary" style="margin-top:0;" onclick="cargarIframeStreamlit()">Cargar app</button>
+        </div>
+        <div id="streamlitContainer" style="margin-top:14px;"></div>
+      </div>
+    </section>
+
+    <!-- 4. HISTORIAL -->
+    <section id="sec-historial" class="section">
+      <div class="card">
+        <h2>Historial de actividad</h2>
+        <p class="muted">Registra tus búsquedas, catas guardadas y simulaciones de calidad (inicia sesión para ver tu historial guardado en Supabase).</p>
+        <button class="btn btn-secondary" onclick="cargarHistorial()">Actualizar historial</button>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha/Hora</th>
+                <th>Tipo</th>
+                <th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody id="tablaHistorialBody">
+              <tr><td colspan="3" class="muted">Inicia sesión para consultar tu historial en la base de datos.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CHAT RAPIDO -->
+    <section id="sec-ayuda" class="section">
+      <div class="card">
+        <h2>Chat rápido de ayuda</h2>
+        <p class="muted">Elige una pregunta rápida para obtener respuesta inmediata:</p>
+
+        <div class="row-actions" style="margin:12px 0;">
+          <button type="button" class="btn btn-secondary" onclick="responderRapido('¿Cómo registrarme?')">¿Cómo registrarme?</button>
+          <button type="button" class="btn btn-secondary" onclick="responderRapido('¿Dónde encuentro los registros?')">¿Dónde encuentro los registros?</button>
+          <button type="button" class="btn btn-secondary" onclick="responderRapido('¿Dónde están las catas?')">¿Dónde están las catas?</button>
+          <button type="button" class="btn btn-secondary" onclick="responderRapido('¿Dónde está la simulación de calidad del vino?')">¿Dónde está la simulación de calidad del vino?</button>
+        </div>
+
+        <div class="chat-box" id="chatBox">
+          <div class="bubble bubble-bot">
+            ¡Hola! Soy el asistente rápido de <strong>Sommtempo</strong>. Toca cualquiera de los 4 botones de arriba para ayudarte al instante.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CUENTA Y SEGURIDAD -->
+    <section id="sec-cuenta" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Iniciar sesión</h2>
+          <form onsubmit="iniciarSesion(event)">
+            <label for="loginEmail">Correo electrónico</label>
+            <input type="email" id="loginEmail" required placeholder="correo@ejemplo.com" />
+
+            <label for="loginPass">Contraseña</label>
+            <input type="password" id="loginPass" required placeholder="••••••••" />
+
+            <button type="submit" class="btn">Iniciar sesión</button>
+            <div id="msgLogin" class="msg-box"></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Crear cuenta nueva</h2>
+          <form onsubmit="registrarUsuario(event)">
+            <label for="regNombre">Nombre completo</label>
+            <input type="text" id="regNombre" required placeholder="Ej. Estefany Quispe" />
+
+            <label for="regEmail">Correo electrónico</label>
+            <input type="email" id="regEmail" required placeholder="correo@ejemplo.com" />
+
+            <label for="regPass">Contraseña (mín. 6 caracteres)</label>
+            <input type="password" id="regPass" minlength="6" required placeholder="••••••••" />
+
+            <button type="submit" class="btn">Registrarse</button>
+            <div id="msgReg" class="msg-box"></div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Seguridad aplicada en el sistema</h3>
+        <p class="muted">
+          • Autenticación gestionada con <strong>Supabase Auth</strong>.<br>
+          • <strong>Row Level Security (RLS)</strong> activo en las tablas de Supabase.<br>
+          • Solo la clave pública (<code>publishable</code>) va en el navegador; las claves secretas nunca se exponen en la web.
+        </p>
+        <button type="button" class="btn btn-secondary" onclick="cerrarSesion()">Cerrar sesión</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // === 1. PEGA AQUI TU URL Y TU PUBLISHABLE KEY DE SUPABASE ===
+    const SUPABASE_URL = "https://vasnneklhvfwpudxqdwj.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_dRewx_3N2ZjjP8Eaqa0MMQ__QS4s36S";
+
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let currentUser = null;
+    let lotesCache = [];
+
+    // Navegacion entre secciones
+    function showSection(secId) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      const target = document.getElementById("sec-" + secId);
+      if (target) target.classList.add("active");
+      const btn = document.querySelector(`.nav-btn[data-sec="${secId}"]`);
+      if (btn) btn.classList.add("active");
+      if (secId === "historial") cargarHistorial();
+    }
+
+    function setMsg(id, text, ok = true) {
+      const el = document.getElementById(id);
+      el.className = "msg-box " + (ok ? "msg-ok" : "msg-err");
+      el.textContent = text;
+    }
+
+    // Autenticacion y seguridad
+    async function refreshUser() {
+      const { data } = await sb.auth.getUser();
+      currentUser = data?.user || null;
+      const badgeText = document.getElementById("userStatusText");
+      const btnQuick = document.getElementById("btnQuickAuth");
+      if (currentUser) {
+        badgeText.textContent = "Sesión: " + currentUser.email;
+        btnQuick.textContent = "Mi cuenta";
+      } else {
+        badgeText.textContent = "Invitado (sin sesión)";
+        btnQuick.textContent = "Ingresar / Registrarse";
+      }
+    }
+
+    async function registrarUsuario(e) {
+      e.preventDefault();
+      const nombre = document.getElementById("regNombre").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPass").value;
+
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) return setMsg("msgReg", "Error al registrar: " + error.message, false);
+
+      if (data.user) {
+        await sb.from("perfiles").upsert({
+          id: data.user.id,
+          nombre_completo: nombre,
+          rol: "usuario"
+        });
+      }
+      setMsg("msgReg", "¡Cuenta creada! Revisa tu correo si tienes confirmación activa o inicia sesión.", true);
+      await refreshUser();
+    }
+
+    async function iniciarSesion(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPass").value;
+
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return setMsg("msgLogin", "Error al iniciar sesión: " + error.message, false);
+
+      setMsg("msgLogin", "¡Sesión iniciada correctamente!", true);
+      await refreshUser();
+      await registrarHistorial("login", "Inicio de sesión en Sommtempo");
+      cargarTodo();
+    }
+
+    async function cerrarSesion() {
+      await sb.auth.signOut();
+      await refreshUser();
+      showSection("inicio");
+    }
+
+    async function registrarHistorial(tipo_evento, detalle, metadata = null) {
+      if (!currentUser) return;
+      await sb.from("historial_actividad").insert({
+        usuario_id: currentUser.id,
+        tipo_evento,
+        detalle,
+        metadata
+      });
+    }
+
+    // Lotes, buscador y catas
+    async function cargarTodo() {
+      const { data: lotes, error: errLotes } = await sb.from("v_estado_lotes").select("*");
+      const { data: catas } = await sb.from("catas").select("*").order("creado_en", { ascending: false }).limit(15);
+
+      if (!errLotes && lotes) {
+        lotesCache = lotes;
+        renderLotes(lotes);
+        poblarSelectLotes(lotes);
+        document.getElementById("kpiLotes").textContent = lotes.length;
+      }
+
+      if (catas) {
+        renderCatas(catas);
+        document.getElementById("kpiCatas").textContent = catas.length;
+      }
+    }
+
+    function renderLotes(lista) {
+      const tbody = document.getElementById("tablaLotesBody");
+      if (!lista || lista.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="muted">No se encontraron lotes.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = lista.map(l => {
+        let pillClass = "pill-warn";
+        if (l.estado_crianza === "En ventana óptima") pillClass = "pill-ok";
+        if (l.estado_crianza === "Atrasado" || l.estado_crianza === "Desvío de temperatura") pillClass = "pill-alert";
+        return `
+          <tr>
+            <td><strong>${l.lote}</strong></td>
+            <td>${l.variedad}</td>
+            <td>${l.cosecha}</td>
+            <td>${l.dias_crianza ?? "-"} días</td>
+            <td>${l.ultima_temp ?? "-"}</td>
+            <td>${l.ultimo_puntaje ?? "-"}</td>
+            <td><span class="pill ${pillClass}">${l.estado_crianza}</span></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function poblarSelectLotes(lista) {
+      const sel = document.getElementById("cataLote");
+      sel.innerHTML = lista.map(l => `<option value="${l.lote_id}">${l.lote} (${l.variedad})</option>`).join("");
+    }
+
+    async function buscarLotes() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      if (!q) return renderLotes(lotesCache);
+      const filtrados = lotesCache.filter(l =>
+        (l.lote || "").toLowerCase().includes(q) ||
+        (l.variedad || "").toLowerCase().includes(q) ||
+        String(l.cosecha || "").includes(q)
+      );
+      renderLotes(filtrados);
+      await registrarHistorial("busqueda", `Buscó "${q}" en lotes/variedades`);
+    }
+
+    function renderCatas(lista) {
+      const tbody = document.getElementById("tablaCatasBody");
+      if (!lista.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="muted">Aún no hay catas registradas.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = lista.map(c => `
+        <tr>
+          <td>${c.fecha}</td>
+          <td>${c.temperatura_c ?? "-"} °C</td>
+          <td><strong>${c.puntaje ?? "-"}/5</strong></td>
+          <td>${[c.aroma, c.notas].filter(Boolean).join(" · ") || "-"}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function guardarCata(e) {
+      e.preventDefault();
+      if (!currentUser) {
+        return setMsg("msgCata", "Debes iniciar sesión en 'Cuenta y Seguridad' para guardar catas.", false);
+      }
+      const payload = {
+        lote_id: document.getElementById("cataLote").value,
+        usuario_id: currentUser.id,
+        fecha: document.getElementById("cataFecha").value,
+        temperatura_c: parseFloat(document.getElementById("cataTemp").value),
+        puntaje: parseInt(document.getElementById("cataPuntaje").value, 10),
+        color: document.getElementById("cataColor").value.trim() || null,
+        aroma: document.getElementById("cataAroma").value.trim() || null,
+        taninos: document.getElementById("cataTaninos").value.trim() || null,
+        notas: document.getElementById("cataNotas").value.trim() || null
+      };
+
+      const { error } = await sb.from("catas").insert(payload);
+      if (error) return setMsg("msgCata", "Error al guardar cata: " + error.message, false);
+
+      setMsg("msgCata", "¡Cata guardada en Supabase correctamente!", true);
+      await registrarHistorial("cata", `Registró cata con puntaje ${payload.puntaje}/5 y temp ${payload.temperatura_c}°C`);
+      document.getElementById("formCata").reset();
+      document.getElementById("cataFecha").valueAsDate = new Date();
+      cargarTodo();
+    }
+
+    // Simulacion ML (casos de prueba del modelo + estimacion rapida)
+    function cargarCasoPrueba(num) {
+      if (num === 1) {
+        document.getElementById("f_fixed_acidity").value = 9.1;
+        document.getElementById("f_volatile_acidity").value = 0.30;
+        document.getElementById("f_citric_acid").value = 0.41;
+        document.getElementById("f_residual_sugar").value = 2.0;
+        document.getElementById("f_chlorides").value = 0.068;
+        document.getElementById("f_free_sulfur_dioxide").value = 10.0;
+        document.getElementById("f_total_sulfur_dioxide").value = 24.0;
+        document.getElementById("f_density").value = 0.99523;
+        document.getElementById("f_pH").value = 3.27;
+        document.getElementById("f_sulphates").value = 0.85;
+        document.getElementById("f_alcohol").value = 11.7;
+        document.getElementById("f_tipo_blanco").value = "0";
+      } else {
+        document.getElementById("f_fixed_acidity").value = 8.8;
+        document.getElementById("f_volatile_acidity").value = 0.64;
+        document.getElementById("f_citric_acid").value = 0.17;
+        document.getElementById("f_residual_sugar").value = 2.9;
+        document.getElementById("f_chlorides").value = 0.084;
+        document.getElementById("f_free_sulfur_dioxide").value = 25.0;
+        document.getElementById("f_total_sulfur_dioxide").value = 130.0;
+        document.getElementById("f_density").value = 0.99818;
+        document.getElementById("f_pH").value = 3.23;
+        document.getElementById("f_sulphates").value = 0.54;
+        document.getElementById("f_alcohol").value = 9.6;
+        document.getElementById("f_tipo_blanco").value = "0";
+      }
+    }
+
+    async function simularCalidadML(e) {
+      e.preventDefault();
+      const alcohol = parseFloat(document.getElementById("f_alcohol").value);
+      const volAc = parseFloat(document.getElementById("f_volatile_acidity").value);
+      const sulph = parseFloat(document.getElementById("f_sulphates").value);
+      const citric = parseFloat(document.getElementById("f_citric_acid").value);
+
+      // Puntaje estimado de referencia sobre 10 (umbral >= 7)
+      let score = 5.5 + (alcohol - 10.0) * 0.9 + (sulph - 0.6) * 1.8 + (citric * 1.2) - (volAc - 0.4) * 3.0;
+      score = Math.max(1.0, Math.min(9.8, Number(score.toFixed(2))));
+      const apruebaUmbral = score >= 7.0;
+
+      setMsg(
+        "resultadoML",
+        `Simulación completada · Índice estimado: ${score} / 10 (Umbral: 7) · Resultado: ${apruebaUmbral ? "ALTA CALIDAD (Supera umbral 7)" : "POR DEBAJO DEL UMBRAL 7"}`,
+        apruebaUmbral
+      );
+      await registrarHistorial("prediccion_ml", `Simuló calidad ML (índice ${score}/10, alcohol ${alcohol}%)`);
+    }
+
+    function cargarIframeStreamlit() {
+      const url = document.getElementById("streamlitUrl").value.trim();
+      const cont = document.getElementById("streamlitContainer");
+      if (!url) return;
+      cont.innerHTML = `<iframe src="${url}" width="100%" height="540" style="border:1px solid var(--borde); border-radius:10px;"></iframe>`;
+    }
+
+    // Historial
+    async function cargarHistorial() {
+      const tbody = document.getElementById("tablaHistorialBody");
+      if (!currentUser) {
+        tbody.innerHTML = `<tr><td colspan="3" class="muted">Inicia sesión para ver tu historial guardado en Supabase.</td></tr>`;
+        return;
+      }
+      const { data, error } = await sb
+        .from("historial_actividad")
+        .select("*")
+        .order("creado_en", { ascending: false })
+        .limit(25);
+
+      if (error || !data.length) {
+        tbody.innerHTML = `<tr><td colspan="3" class="muted">Aún no hay movimientos registrados en tu historial.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = data.map(h => `
+        <tr>
+          <td>${new Date(h.creado_en).toLocaleString()}</td>
+          <td><strong>${h.tipo_evento}</strong></td>
+          <td>${h.detalle}</td>
+        </tr>
+      `).join("");
+    }
+
+    // Chatbot con respuestas rapidas
+    async function responderRapido(pregunta) {
+      const box = document.getElementById("chatBox");
+      box.innerHTML += `<div class="bubble bubble-user">${pregunta}</div>`;
+
+      let respuesta = "";
+      if (pregunta.includes("registrarme")) {
+        respuesta = "Ve a la pestaña <strong>Cuenta y Seguridad</strong> arriba en el menú, llena tu nombre, correo y contraseña en <em>Crear cuenta nueva</em> y luego inicia sesión.";
+      } else if (pregunta.includes("registros")) {
+        respuesta = "En <strong>Inicio y Buscador</strong> ves los lotes, su estado y el buscador; y en <strong>Historial</strong> ves tus búsquedas, catas y simulaciones realizadas.";
+      } else if (pregunta.includes("catas")) {
+        respuesta = "Entra a la pestaña <strong>Lotes y Catas</strong>. Allí eliges el lote, fecha, temperatura, puntaje (1 a 5), color, aroma, taninos y notas, y presionas <em>Guardar cata</em>.";
+      } else {
+        respuesta = "Entra a <strong>Simulación Calidad (ML)</strong>. Puedes cargar los casos de prueba 1 o 2, ajustar las variables fisicoquímicas (umbral 7) y también cargar tu app de Streamlit si deseas.";
+      }
+
+      box.innerHTML += `<div class="bubble bubble-bot">${respuesta}</div>`;
+      box.scrollTop = box.scrollHeight;
+
+      if (currentUser) {
+        await sb.from("mensajes_chat").insert([
+          { usuario_id: currentUser.id, remitente: "usuario", mensaje: pregunta },
+          { usuario_id: currentUser.id, remitente: "bot", mensaje: respuesta.replace(/<[^>]*>/g, "") }
+        ]);
+      }
+    }
+
+    // Arranque
+    document.getElementById("cataFecha").valueAsDate = new Date();
+    refreshUser().then(() => cargarTodo());
+  </script>
+</body>
+</html>
